@@ -4,26 +4,17 @@ Aplicação demonstrativa do TCC de Administração. A VIS TA VIE apresenta uma 
 
 ## Como abrir e apresentar
 
-1. Extraia o ZIP sem mudar a organização das pastas.
-2. Abra o arquivo `index.html` no navegador.
-3. Na tela inicial, escolha **Testar como RH** ou **Testar como colaborador** para abrir um painel com dados prontos.
+Abra [vistavie-tcc.github.io](https://vistavie-tcc.github.io/), escolha **Profissional de RH** ou **Colaborador** e entre com a conta liberada pela administração. As contas são gerenciadas pelo Supabase. Consulte [a configuração de credenciais](supabase/README.md).
 
-| Perfil | E-mail fictício | Senha fixa de demonstração |
-| --- | --- | --- |
-| RH | `mariana@vis.test` | `VisDemo2026!` |
-| Colaborador | `ivony@vis.test` | `VisDemo2026!` |
+Os registros dos painéis são exemplos fictícios. Para apresentar o fluxo, registre um check-in e crie uma solicitação de apoio como colaborador. No mesmo navegador, saia e entre como RH para verificar a solicitação.
 
-Os atalhos demonstrativos dispensam o preenchimento. Para testar o cadastro de colaborador, use `VTV2026` ou `AURORA-DEMO`. Use nomes fictícios e e-mails terminados em `.test`. A senha inserida no cadastro é descartada. Depois de se cadastrar, entre com a senha fixa exibida na tela.
-
-Para apresentar o fluxo completo, registre um check-in como colaborador, abra o histórico e crie uma solicitação em **Apoio**. Saia pelo menu do perfil, entre como RH e atualize a situação da solicitação. Como RH, você também pode enviar um lembrete em **Check-ins**. Ele aparecerá no sino do colaborador neste navegador.
-
-Para recomeçar, abra o menu junto ao nome do perfil, selecione **Restaurar demonstração** e confirme. A operação encerra a sessão e restaura os registros iniciais. Se o navegador restringir o armazenamento de arquivos abertos localmente, use a versão servida por HTTP(S). Como opção local, se já tiver Python instalado, execute `python -m http.server 8000` no diretório e abra `http://localhost:8000/`.
+Para recomeçar, abra o menu junto ao nome do perfil, selecione **Restaurar demonstração** e confirme. Isso encerra a sessão e restaura os exemplos locais.
 
 ## Telas e funcionalidades
 
 | Ambiente | Telas e ações |
 | --- | --- |
-| Entrada | Seleção do perfil, login e cadastro de RH e colaborador, validação e atalhos de demonstração. |
+| Entrada | Seleção do perfil, login de RH e colaborador, com credenciais provisionadas pela administração. |
 | RH | Início com métricas, evolução, distribuição de check-ins, níveis de estresse, participação e solicitações recentes. |
 | RH | Colaboradores com pesquisa, filtro de setor, tabela paginada e participação por setor. |
 | RH | Indicadores com evolução e comparativo de departamentos, filtro de período e pesquisa por mês ou setor. |
@@ -45,7 +36,7 @@ Para recomeçar, abra o menu junto ao nome do perfil, selecione **Restaurar demo
 - `assets/images/` traz os originais recuperados do projeto. `assets/fonts/` inclui Asul, com a licença OFL.
 - `RELATORIO.md` registra o que foi testado e as diferenças em relação ao original.
 
-O projeto usa HTML, CSS, JavaScript, SVG e CSS para gráficos. A abertura e as funções internas dispensam dependências externas. Links de leitura e canais oficiais externos abrem seus próprios sites.
+O projeto usa HTML, CSS, JavaScript, SVG e CSS para gráficos. O login e a verificação de permissões dependem do Supabase. Links de leitura e canais oficiais externos abrem seus próprios sites.
 
 ## Publicação pelo GitHub Pages
 
@@ -58,6 +49,6 @@ O projeto usa HTML, CSS, JavaScript, SVG e CSS para gráficos. A abertura e as f
 
 ## Limitações
 
-O projeto é inteiramente demonstrativo. A sessão identifica a interface escolhida na aba. Credenciais e permissões empresariais exigiriam uma arquitetura própria. Cadastros, históricos, solicitações e notificações ficam no navegador, sem sincronização entre visitantes ou dispositivos. Use apenas os cenários fictícios disponibilizados e e-mails do domínio reservado `.test`. Os dados de RH são agregados de um conjunto separado de respostas simuladas. Check-ins individuais e pedidos locais têm finalidades distintas. O Billy usa escolhas e respostas predefinidas. Os indicadores são exemplos acadêmicos, sem finalidade diagnóstica.
+O projeto é inteiramente demonstrativo. A sessão autenticada e o papel da conta são validados no Supabase. Os históricos, solicitações e notificações são fictícios e ficam no navegador, sem sincronização entre dispositivos. Use apenas os exemplos disponibilizados. Os dados de RH são agregados de um conjunto separado de respostas simuladas. Check-ins individuais e pedidos locais têm finalidades distintas. O Billy usa escolhas e respostas predefinidas. Os indicadores são exemplos acadêmicos, sem finalidade diagnóstica.
 
 Possíveis melhorias futuras incluem incorporar miniaturas licenciadas, revisar as variantes visuais no editor e acrescentar conteúdo com curadoria do grupo.
