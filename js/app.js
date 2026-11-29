@@ -3,7 +3,7 @@
 const app = document.querySelector('#app');
 const dialogo = document.querySelector('#dialogo');
 const mensagem = document.querySelector('#mensagem');
-const CHAVE_DADOS = 'vis-ta-vie.dados.v1';
+const CHAVE_DADOS = Auth.ativo ? 'vis-ta-vie.exemplos-autenticados.v1' : 'vis-ta-vie.dados.v1';
 const CHAVE_SESSAO = 'vis-ta-vie.sessao.v1';
 
 function ler(storage, chave, padrao) {
@@ -30,7 +30,9 @@ let dados = ler(local, CHAVE_DADOS, dadosIniciais());
 if (!['contas', 'pessoas', 'checkins', 'pedidos', 'notificacoes'].every(chave => Array.isArray(dados[chave]))) {
   dados = dadosIniciais();
 }
-let usuario = ler(sessao, CHAVE_SESSAO, null);
+let usuario = Auth.ativo ? null : ler(sessao, CHAVE_SESSAO, null);
+let verificando = Auth.ativo;
+let loginEmAndamento = false;
 if (!usuario || !Object.hasOwn(PERFIS, usuario.papel) || typeof usuario.email !== 'string') usuario = null;
 let estado = {};
 let rotaAtual = '';
@@ -40,7 +42,8 @@ let paginaAposLogin;
 const salvar = () => escrever(local, CHAVE_DADOS, dados);
 const href = (papel, pagina = 'inicio') => `#/${papel}/${pagina}`;
 const ir = (papel, pagina) => { location.hash = href(papel, pagina); };
-const pessoal = () => dados.checkins.filter(registro => registro.user === usuario.email).slice().sort((a, b) => b.data.localeCompare(a.data));
+const identidadeDemo = () => Auth.ativo ? PERFIS[usuario.papel].email : usuario.email;
+const pessoal = () => dados.checkins.filter(registro => registro.user === identidadeDemo()).slice().sort((a, b) => b.data.localeCompare(a.data));
 const busca = (...campos) => {
   const termos = normalizar(estado.busca).split(/\s+/).filter(Boolean);
   const texto = normalizar(campos.join(' '));
@@ -66,18 +69,21 @@ function contaDemo(papel) {
 
 function iniciar(conta) {
   usuario = { nome: conta.nome, email: conta.email, papel: conta.papel, empresa: conta.empresa, setor: conta.setor, cargo: conta.cargo };
-  escrever(sessao, CHAVE_SESSAO, usuario);
+  if (!Auth.ativo) escrever(sessao, CHAVE_SESSAO, usuario);
   const pagina = paginaAposLogin?.papel === conta.papel ? paginaAposLogin.pagina : 'inicio';
   paginaAposLogin = undefined;
-  ir(conta.papel, pagina);
+  if (location.hash === href(conta.papel, pagina)) render();
+  else ir(conta.papel, pagina);
 }
 
 function sair() {
   usuario = null;
   if (dialogo.open) dialogo.close();
-  escrever(sessao, CHAVE_SESSAO, null);
+  if (Auth.ativo) Auth.sair().catch(() => {});
+  else escrever(sessao, CHAVE_SESSAO, null);
   location.hash = '#/';
-  avisar('Sessão demonstrativa encerrada.');
+  render();
+  avisar(Auth.ativo ? 'Sessão encerrada.' : 'Sessão demonstrativa encerrada.');
 }
 
 function entrada() {
@@ -87,10 +93,10 @@ function entrada() {
       ${imagem('capacete.png', 'Capacete verde da VIS TA VIE com uma borboleta')}</section>
     <section class="card boas-vindas"><h2>Bem-vindo(a)</h2><p>Escolha o perfil que melhor representa você.</p>
       ${Object.entries(PERFIS).map(([papel, perfil]) => `<a class="perfil-opcao" href="${href(papel, 'login')}">${imagem('perfil-' + papel + '.png')}${perfil.label}</a>`).join('')}
-      <p class="entrada-demo">Perfis de demonstração</p><div class="acoes">
+      ${Auth.ativo ? '<p class="entrada-demo">Use uma conta liberada pela administração do projeto.</p>' : `<p class="entrada-demo">Perfis de demonstração</p><div class="acoes">
         <button class="link" data-acao="demo" data-papel="rh">Testar como RH</button>
         <button class="link" data-acao="demo" data-papel="colaborador">Testar como colaborador</button>
-      </div>
+      </div>`}
     </section>
   </main>`;
 }
@@ -100,11 +106,66 @@ const REGRA_SENHA = [
   [/[a-z]/, 'Uma letra minúscula'], [/\d/, 'Um dígito'], [/[^\w\s]/, 'Um caractere especial'],
 ];
 
-function campo(id, label, tipo = 'text', placeholder = '') {
+function campo(id, label, tipo = 'text', placeholder = '', autocomplete = 'off') {
   return `<div class="campo"><label for="${id}">${label}</label><div class="controle">
-    <input id="${id}" name="${id}" type="${tipo}" placeholder="${placeholder}" required maxlength="${tipo === 'email' ? 120 : 80}" autocomplete="off" aria-describedby="${id}-erro">
+    <input id="${id}" name="${id}" type="${tipo}" placeholder="${placeholder}" required maxlength="${tipo === 'email' ? 120 : 80}" autocomplete="${autocomplete}" aria-describedby="${id}-erro">
     ${tipo === 'password' ? `<button type="button" class="icon-btn senha" data-acao="senha" data-campo="${id}" aria-controls="${id}" aria-pressed="false" aria-label="Mostrar ${label.toLowerCase()}">${ic('eye')}</button>` : ''}
   </div><small class="erro" id="${id}-erro"></small></div>`;
+}
+
+function loginReal(papel) {
+  return `<main id="conteudo-principal" tabindex="-1" class="acesso">
+    <aside class="acesso-arte" aria-hidden="true"></aside>
+    <div class="acesso-miolo">
+      <a class="link voltar" href="#/">‹ Escolher outro perfil</a>
+      <h1>Acesse sua conta · ${PERFIS[papel].label}</h1>
+      <p class="subtitulo">Use o e-mail e a senha da conta liberada pela administração.</p>
+      <section class="card acesso-card">
+        <form data-form="login-real" data-papel="${papel}" novalidate>
+          ${campo('email', 'E-mail cadastrado', 'email', '', 'username')}
+          ${campo('password', 'Senha', 'password', '', 'current-password')}
+          <p class="erro form-erro" role="alert"></p>
+          <button class="btn full" type="submit">Entrar</button>
+        </form>
+      </section>
+    </div>
+  </main>`;
+}
+
+function usuarioReal(perfil) {
+  // O conteúdo do painel é demonstrativo. Sua identidade funcional é validada no servidor.
+  return { ...contaDemo(perfil.papel), email: perfil.email };
+}
+
+async function autenticarReal(form) {
+  if (loginEmAndamento) return;
+  const email = form.elements.email;
+  const senha = form.elements.password;
+  if (erro(form, 'email', email.validity.valid ? '' : 'Digite um e-mail válido.')) return email.focus();
+  if (erro(form, 'password', senha.value ? '' : 'Informe sua senha.')) return senha.focus();
+  const alerta = form.querySelector('.form-erro');
+  const botao = form.querySelector('button[type="submit"]');
+  alerta.textContent = '';
+  loginEmAndamento = true;
+  botao.disabled = true;
+  botao.textContent = 'Entrando…';
+  try {
+    const perfil = await Auth.entrar(email.value.trim(), senha.value, form.dataset.papel);
+    senha.value = '';
+    if (!perfil) {
+      alerta.textContent = 'Não foi possível entrar. Confira as credenciais e o perfil selecionado.';
+      return;
+    }
+    if (form.isConnected) iniciar(usuarioReal(perfil));
+    else await Auth.sair();
+  } catch {
+    senha.value = '';
+    alerta.textContent = 'Não foi possível acessar o serviço de login. Tente novamente.';
+  } finally {
+    loginEmAndamento = false;
+    botao.disabled = false;
+    botao.textContent = 'Entrar';
+  }
 }
 
 function acesso(papel, cadastro) {
@@ -201,7 +262,7 @@ function notificacoes() {
 function shell(papel, pagina) {
   const nav = NAVEGACAO[papel];
   const secao = pagina === 'cuidando-de-quem-cuida' ? 'conteudos' : pagina;
-  const pendentes = notificacoes().filter(n => !n.lidaPor.includes(usuario.email)).length;
+  const pendentes = notificacoes().filter(n => !n.lidaPor.includes(identidadeDemo())).length;
   const rotuloBusca = ({ colaboradores: 'Buscar colaboradores', indicadores: 'Buscar departamento ou mês', 'check-ins': papel === 'rh' ? 'Buscar setor ou mês' : 'Buscar páginas', apoio: papel === 'rh' ? 'Buscar solicitações' : 'Buscar canais de apoio', conteudos: 'Buscar conteúdos', 'cuidando-de-quem-cuida': 'Buscar conteúdos', 'meu-bem-estar': 'Buscar no histórico' })[pagina] ?? 'Pesquisar';
   return `<div class="painel">
     <aside class="sidebar" id="menu-painel" aria-label="Menu do perfil">
@@ -217,6 +278,7 @@ function shell(papel, pagina) {
         <button class="icon-btn sino" data-acao="notificacoes" aria-label="Notificações${pendentes ? ', ' + pendentes + ' não lidas' : ''}">${ic('bell')}${pendentes ? '<i></i>' : ''}</button>
         <a class="marca-painel" href="${href(papel)}" aria-label="VIS TA VIE, início do perfil">${imagem('marca-painel.png')}</a>
       </header>
+      ${Auth.ativo ? '<p class="nota" style="padding: .6rem 1rem">Ambiente acadêmico. Use apenas registros fictícios.</p>' : ''}
       <main id="conteudo-principal" class="miolo" tabindex="-1"></main>
     </div>
   </div>`;
@@ -429,9 +491,17 @@ function render() {
     document.title = 'VIS TA VIE';
     return;
   }
+  if (verificando) {
+    app.innerHTML = '<main id="conteudo-principal" class="miolo" tabindex="-1"><p role="status">Verificando sessão…</p></main>';
+    return;
+  }
+  if (Auth.ativo && pagina === 'cadastro') {
+    ir(papel, 'login');
+    return;
+  }
   if (['login','cadastro'].includes(pagina)) {
     document.title = (pagina === 'login' ? 'Acessar conta' : 'Criar conta') + ' · VIS TA VIE';
-    app.innerHTML = acesso(papel, pagina === 'cadastro');
+    app.innerHTML = Auth.ativo ? loginReal(papel) : acesso(papel, pagina === 'cadastro');
     return;
   }
   if (usuario?.papel !== papel) {
@@ -455,9 +525,9 @@ function salvarCheckin(form) {
     form.querySelector('fieldset:not(:has(:checked)) input')?.focus();
     return;
   }
-  const checkin = { user: usuario.email, data: new Date().toISOString(), humor: Number(valores.humor),
+  const checkin = { user: identidadeDemo(), data: new Date().toISOString(), humor: Number(valores.humor),
     energia: Number(valores.energia), carga: Number(valores.carga), comentario: NOME_CENARIOS.includes(valores.comentario) ? valores.comentario : '' };
-  const id = dados.checkins.findIndex(c => c.user === usuario.email && hoje(c));
+  const id = dados.checkins.findIndex(c => c.user === identidadeDemo() && hoje(c));
   if (id === -1) dados.checkins.push(checkin);
   else dados.checkins[id] = checkin;
   salvar();
@@ -489,8 +559,8 @@ function modalBilly() {
 
 function modalNotificacoes() {
   const itens = notificacoes().slice().reverse();
-  const lidas = itens.every(n => n.lidaPor.includes(usuario.email));
-  modal('Notificações', itens.length ? `<ul class="lista">${itens.map(n => `<li><span>${e(n.texto)}</span><small>${n.lidaPor.includes(usuario.email) ? 'Lida' : 'Nova'}</small></li>`).join('')}</ul>
+  const lidas = itens.every(n => n.lidaPor.includes(identidadeDemo()));
+  modal('Notificações', itens.length ? `<ul class="lista">${itens.map(n => `<li><span>${e(n.texto)}</span><small>${n.lidaPor.includes(identidadeDemo()) ? 'Lida' : 'Nova'}</small></li>`).join('')}</ul>
     ${lidas ? '' : '<button class="btn secundario" data-acao="marcar-lidas">Marcar todas como lidas</button>'}` : empty('Nenhuma notificação.'));
 }
 
@@ -498,7 +568,7 @@ document.addEventListener('click', event => {
   const alvo = event.target.closest('[data-acao]');
   if (!alvo) return;
   const { acao, papel, campo: id } = alvo.dataset;
-  if (acao === 'demo') iniciar(contaDemo(papel));
+  if (acao === 'demo' && !Auth.ativo) iniciar(contaDemo(papel));
   if (acao === 'sair') sair();
   if (acao === 'fechar') dialogo.close();
   if (acao === 'menu') {
@@ -531,7 +601,7 @@ document.addEventListener('click', event => {
   }
   if (acao === 'perfil') {
     modal('Meu perfil', `<dl class="perfil-dados"><dt>Nome</dt><dd>${e(usuario.nome)}</dd><dt>Perfil</dt><dd>${PERFIS[usuario.papel].label}</dd>
-      <dt>E-mail fictício</dt><dd>${e(usuario.email)}</dd><dt>Empresa</dt><dd>${e(usuario.empresa)}</dd><dt>Setor</dt><dd>${e(usuario.setor)}</dd><dt>Cargo</dt><dd>${e(usuario.cargo)}</dd></dl>`);
+      <dt>${Auth.ativo ? 'E-mail de acesso' : 'E-mail fictício'}</dt><dd>${e(usuario.email)}</dd><dt>Empresa</dt><dd>${e(usuario.empresa)}</dd><dt>Setor</dt><dd>${e(usuario.setor)}</dd><dt>Cargo</dt><dd>${e(usuario.cargo)}</dd></dl>`);
   }
   if (acao === 'reset') modal('Restaurar demonstração', '<p>Os cadastros, check-ins, pedidos e notificações criados neste navegador serão removidos.</p><div class="acoes"><button class="btn" data-acao="confirmar-reset">Restaurar dados</button><button class="btn secundario" data-acao="fechar">Cancelar</button></div>');
   if (acao === 'confirmar-reset') {
@@ -542,7 +612,7 @@ document.addEventListener('click', event => {
   }
   if (acao === 'notificacoes') modalNotificacoes();
   if (acao === 'marcar-lidas') {
-    notificacoes().forEach(n => { if (!n.lidaPor.includes(usuario.email)) n.lidaPor.push(usuario.email); });
+    notificacoes().forEach(n => { if (!n.lidaPor.includes(identidadeDemo())) n.lidaPor.push(identidadeDemo()); });
     salvar();
     app.querySelector('.sino i')?.remove();
     app.querySelector('.sino').setAttribute('aria-label', 'Notificações');
@@ -616,7 +686,8 @@ document.addEventListener('submit', event => {
   const form = event.target;
   if (!form.dataset.form) return;
   event.preventDefault();
-  if (['cadastro','login'].includes(form.dataset.form)) autenticar(form);
+  if (form.dataset.form === 'login-real' && Auth.ativo) autenticarReal(form);
+  if (!Auth.ativo && ['cadastro','login'].includes(form.dataset.form)) autenticar(form);
   if (form.dataset.form === 'checkin') salvarCheckin(form);
   if (form.dataset.form === 'pedido') {
     const { tipo, prioridade } = Object.fromEntries(new FormData(form));
@@ -642,3 +713,30 @@ document.querySelector('.skip').addEventListener('click', event => {
   app.querySelector('main')?.focus();
 });
 render();
+
+if (Auth.ativo) {
+  Auth.restaurar().then(perfil => {
+    if (perfil) usuario = usuarioReal(perfil);
+  }).catch(() => {
+    avisar('Não foi possível verificar sua sessão.');
+  }).finally(() => {
+    verificando = false;
+    render();
+  });
+
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || verificando || !usuario) return;
+    const anterior = usuario;
+    const atual = await Auth.restaurar().catch(() => null);
+    if (usuario === anterior && atual?.papel !== anterior.papel) {
+      sair();
+      avisar('Sua autorização não pôde ser confirmada. Entre novamente.');
+    }
+  });
+
+  Auth.aoEncerrar(() => {
+    if (!usuario) return;
+    usuario = null;
+    render();
+  }).catch(() => {});
+}
