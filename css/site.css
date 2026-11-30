@@ -300,3 +300,93 @@ dialog > * + * { margin-top: .65rem; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+
+.entrada-topo, .topo {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+#conteudo-principal { scroll-margin-top: 90px; }
+.acesso-login .acesso-arte { opacity: 1; }
+
+.sidebar { display: flex; flex-direction: column; }
+.sidebar-hexagono {
+  width: min(68%, 138px);
+  height: auto;
+  flex: none;
+  align-self: flex-end;
+  margin: auto .35rem 0 0;
+  padding-top: 1rem;
+  opacity: .66;
+  pointer-events: none;
+}
+
+.com-panfleto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(145px, 185px);
+  gap: 1rem;
+  align-items: start;
+}
+.panfleto-conteudo { min-width: 0; display: grid; gap: 1rem; }
+.panfleto-billy {
+  margin: 0;
+  background: #e5ebd2;
+  color: #354629;
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.panfleto-billy img { display: block; width: 100%; height: auto; }
+.panfleto-billy figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.riscos-equipes > .nota { margin-bottom: .65rem; }
+.risco-lista li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(2rem, 1fr) auto; }
+.risco-lista li > span { overflow-wrap: anywhere; }
+.risco-nivel { text-align: center; white-space: nowrap; }
+.risco-nivel-0 { background: #e0eccf; color: #2e4d2a; }
+.risco-nivel-1 { background: #f5eacb; color: #61471b; }
+.risco-nivel-2 { background: #f7dfd8; color: #7a3d32; }
+.plano-acoes p, .dicas-lista p { margin: .2rem 0 0; }
+.panorama-lista { margin: 0; }
+.panorama-lista div { display: flex; justify-content: space-between; gap: .6rem; padding: .5rem 0; }
+.panorama-lista div + div { border-top: 1px solid var(--line); }
+.panorama-lista dd { margin: 0; font-weight: 700; text-align: end; }
+.icone-converse-billy { width: 1.65rem; height: 1.65rem; object-fit: contain; flex: none; }
+
+@media (min-width: 901px) and (max-width: 1210px) {
+  .panfleto-conteudo .artigos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .com-panfleto { grid-template-columns: minmax(0, 1fr); }
+  .panfleto-billy {
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    align-items: center;
+  }
+  .panfleto-billy img { width: 6.5rem; height: 8rem; object-fit: cover; object-position: center bottom; align-self: end; }
+  .panfleto-billy figcaption { position: static; width: auto; height: auto; padding: .75rem; clip-path: none; }
+  .panfleto-billy figcaption p { margin: .2rem 0 0; }
+}
+
+@media (max-width: 700px) {
+  .sidebar { display: none; }
+  .sidebar.aberto { display: flex; }
+  .sidebar-hexagono { width: 78px; padding-top: .35rem; }
+  .acesso.acesso-login { grid-template-rows: auto 1fr; align-content: start; gap: .75rem; }
+  .acesso-login .acesso-arte {
+    position: static;
+    width: min(100%, 430px);
+    height: clamp(115px, 27vw, 170px);
+    border-radius: var(--radius);
+    background: url('../assets/images/cadastro.png') center 48% / cover no-repeat;
+  }
+  .risco-lista li { grid-template-columns: minmax(0, 1fr) minmax(1.25rem, .65fr) auto; gap: .45rem; }
+}

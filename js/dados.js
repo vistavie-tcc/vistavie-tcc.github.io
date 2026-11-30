@@ -26,6 +26,30 @@ const CODIGOS = ['VTV2026', 'AURORA-DEMO'];
 const EMPRESA = 'Aurora Serviços';
 const MESES = ['Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov'];
 const SETORES = ['Administrativo', 'Marketing', 'TI', 'Vendas', 'Financeiro'];
+// Cenários fictícios independentes dos check-ins individuais, de junho a novembro.
+// Cada par representa burnout e ansiedade na escala demonstrativa.
+const RISCOS_EQUIPES = {
+  Administrativo: [[34, 41], [35, 42], [38, 44], [39, 41], [36, 38], [33, 36]],
+  Marketing: [[52, 62], [55, 64], [58, 68], [61, 71], [59, 67], [54, 65]],
+  TI: [[65, 45], [69, 48], [74, 51], [77, 49], [71, 46], [66, 44]],
+  Vendas: [[70, 72], [73, 75], [77, 78], [82, 81], [79, 77], [75, 74]],
+  Financeiro: [[40, 33], [44, 35], [46, 38], [50, 39], [48, 37], [45, 34]],
+};
+
+const ACOES_PREVENTIVAS = [
+  ['Reveja a distribuição de tarefas e reserve pausas entre períodos de maior demanda.',
+    'Priorize a revisão de prazos, jornada e capacidade da equipe. Combine com a liderança quando reavaliar a carga.'],
+  ['Dê clareza às prioridades, aos papéis e ao canal de apoio da equipe.',
+    'Identifique com a equipe as situações que geram mais pressão e combine ajustes de rotina e formas de acolhimento.'],
+];
+
+const DICAS_BEM_ESTAR = [
+  ['Faça pausas curtas', 'Entre tarefas, reserve alguns minutos para sair da tela, beber água ou se alongar.'],
+  ['Combine limites de horário', 'Defina um momento para encerrar o expediente e alinhe com a equipe a expectativa de resposta fora dele.'],
+  ['Proteja seu descanso', 'Sempre que possível, mantenha horários regulares de sono e reserve tempo para uma atividade de que você goste.'],
+  ['Procure apoio quando precisar', 'Converse com alguém de confiança ou procure um canal de apoio que faça sentido para você.'],
+];
+
 const NOME_CENARIOS = ['Prazos apertados nesta semana', 'Equipe unida, mas sinto cansaço', 'A organização da equipe ajudou'];
 const TIPO_APOIO = ['Conversa com o RH', 'Orientações sobre bem-estar', 'Apoio no ambiente de trabalho'];
 const STATUS_APOIO = ['Pendente', 'Em atendimento', 'Concluída'];

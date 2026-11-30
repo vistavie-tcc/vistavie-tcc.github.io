@@ -109,7 +109,7 @@ function campo(id, label, tipo = 'text', placeholder = '') {
 
 function acesso(papel, cadastro) {
   const perfil = PERFIS[papel];
-  return `<main id="conteudo-principal" tabindex="-1" class="acesso">
+  return `<main id="conteudo-principal" tabindex="-1" class="acesso${cadastro ? '' : ' acesso-login'}">
     <aside class="acesso-arte" aria-hidden="true"></aside>
     <div class="acesso-miolo">
       <a class="link voltar" href="#/">‹ Escolher outro perfil</a>
@@ -209,6 +209,7 @@ function shell(papel, pagina) {
         <div class="perfil-menu-opcoes"><button data-acao="perfil">Meu perfil</button><button data-acao="reset">Restaurar demonstração</button><button data-acao="sair">Sair</button></div>
       </details>
       <nav aria-label="Seções do perfil">${nav.map(([id, label, ico]) => `<a href="${href(papel, id)}" ${id === secao ? 'aria-current="page"' : ''}>${imagem('menu-' + ico + '.png')}${label}</a>`).join('')}</nav>
+      ${papel === 'rh' ? imagem('hexagono-lateral.avif', '', 'class="sidebar-hexagono" width="512" height="389"') : ''}
     </aside>
     <div class="area">
       <header class="topo">
@@ -262,6 +263,71 @@ function tabelaApoio(pedidos, compacto = false) {
     <label class="visually-hidden" for="status-${p.id}">Situação da solicitação #${p.id}</label><select id="status-${p.id}" data-pedido="${p.id}">${opcoes(STATUS_APOIO, p.status)}</select></article>`).join('')}</div>`;
 }
 
+const PANFLETOS_BILLY = {
+  equipe: ['panfleto-billy-equipe-rh.png', 'Lembre-se', 'O cuidado também começa com o olhar. Escute com atenção e acolha sem julgar.'],
+  rh: ['panfleto-billy-conteudos-rh.png', 'Estar preparado faz a diferença!', 'Aprenda sobre saúde mental e descubra maneiras de lidar com situações delicadas no ambiente corporativo.'],
+  colaborador: ['panfleto-billy-conteudos-colaborador.png', 'Conhecimento faz bem!', 'Descubra conteúdos sobre saúde mental, qualidade de vida, equilíbrio e autocuidado para levar consigo dentro e fora do trabalho.'],
+};
+
+function comPanfleto(chave, conteudo) {
+  const [arquivo, titulo, mensagem] = PANFLETOS_BILLY[chave];
+  return `<div class="com-panfleto"><div class="panfleto-conteudo">${conteudo}</div>
+    <figure class="panfleto-billy">
+      ${imagem(arquivo, '', 'width="185" height="721"')}
+      <figcaption><strong>${titulo}</strong><p>${mensagem}</p></figcaption>
+    </figure></div>`;
+}
+
+function historicoEquipes(setor) {
+  const equipes = SETORES.filter(nome => !setor || setor === nome);
+  const linhas = equipes.map(nome => {
+    const grupo = dados.pessoas.filter(p => p.setor === nome);
+    const celulas = MESES.map((_, mes) => {
+      const respostas = grupo.filter(p => p.meses[mes]).length;
+      return respostas >= 5 ? `<td>${respostas} de ${grupo.length}</td>` : '<td>—</td>';
+    });
+    return `<tr><th scope="row">${e(nome)}</th>${celulas.join('')}</tr>`;
+  });
+  return card('Histórico dos colaboradores',
+    `<p class="nota">Participação mensal por setor nos check-ins fictícios. Equipes com menos de cinco respostas no mês aparecem com “—”.</p>
+    <div class="table-wrap" role="region" aria-label="Histórico mensal por setor" tabindex="0">
+      <table><thead><tr><th scope="col">Setor</th>${MESES.map(mes => `<th scope="col">${mes}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>
+    </div>`);
+}
+
+function riscosPorEquipe(pessoas, meses) {
+  return Object.entries(RISCOS_EQUIPES).flatMap(([equipe, cenarios]) => {
+    if (!pessoas.some(p => p.setor === equipe)) return [];
+    return [{ equipe, riscos: [0, 1].map(i => Math.round(media(meses.map(mes => cenarios[mes][i])))) }];
+  });
+}
+
+const faixaRisco = valor => valor >= 70 ? 2 : valor >= 40 ? 1 : 0;
+
+function secoesDeRisco(equipes) {
+  const legenda = '<p class="nota">Dados fictícios por equipe, em escala ilustrativa de 0 a 100. Baixo: 0–39. Moderado: 40–69. Alto: 70–100. A escala não foi validada para avaliação clínica ou ocupacional.</p>';
+  const titulos = ['Risco de burnout por equipe', 'Risco de ansiedade por equipe'];
+  const cards = titulos.map((titulo, i) => card(titulo, equipes.length ? `<ul class="lista risco-lista">
+    ${equipes.map(({ equipe, riscos }) => {
+      const valor = riscos[i];
+      const faixa = faixaRisco(valor);
+      return `<li><span>${e(equipe)}</span><div class="trilho" aria-hidden="true"><i style="width:${valor}%"></i></div>
+        <strong class="pill risco-nivel risco-nivel-${faixa}">${['Baixo','Moderado','Alto'][faixa]} · ${valor}</strong></li>`;
+    }).join('')}</ul>` : empty('Nenhuma equipe para a seleção atual.')));
+  const acoes = equipes.flatMap(({ equipe, riscos }) => riscos.flatMap((valor, i) => {
+    const faixa = faixaRisco(valor);
+    if (!faixa) return [];
+    return [{ equipe, i, faixa, valor }];
+  })).sort((a, b) => b.valor - a.valor);
+  const listas = acoes.map(({ equipe, i, faixa }) =>
+    `<li><div><strong>${e(equipe)} · ${['Burnout','Ansiedade'][i]}</strong><p>${ACOES_PREVENTIVAS[i][faixa - 1]}</p></div></li>`).join('');
+  const plano = equipes.length ? (listas ? `<ul class="lista plano-acoes">${listas}</ul>` :
+    '<p>Mantenha check-ins periódicos com as equipes e revise prioridades quando a carga de trabalho mudar.</p>') : empty('Selecione um período ou equipe com dados para visualizar as ações.');
+  return `<section class="riscos-equipes" aria-label="Indicadores ilustrativos de risco">${legenda}
+    <div class="grade duas">${cards.join('')}</div></section>` + card('Plano de ações', plano +
+    '<p class="nota">Sugestões de prevenção no ambiente de trabalho. <a class="link" href="https://www.who.int/publications/i/item/9789240053052" target="_blank" rel="noopener noreferrer">Diretrizes da OMS sobre saúde mental no trabalho</a>.</p>');
+}
+
 function painelRH(pagina) {
   if (pagina === 'inicio') {
     if (estado.busca) return buscaPaginas('rh');
@@ -291,7 +357,7 @@ function painelRH(pagina) {
     return intro('Colaboradores', 'Acompanhe o bem-estar das equipes e a participação nos check-ins.', filtro('setor', [['', 'Todos os setores'], ...SETORES], estado.setor, 'Setor')) +
       metricas([['Total de colaboradores', pessoas.length, 'Na seleção atual', 'people'], ['Sem check-in recente', pessoas.length - resumo.ativos, 'Último mês', 'check'], ['Em atenção', resumo.atencao, 'Último mês', 'heart']]) +
       `<div class="grade duas">${card('Participação por setor', barras(setores))}${card('Setores com menor participação', barras(setores.slice().sort((a, b) => a[1] - b[1]).slice(0, 3)))}</div>` +
-      card('Equipe demonstrativa', lista);
+      comPanfleto('equipe', card('Equipe demonstrativa', lista) + historicoEquipes(estado.setor));
   }
   const meses = mesesFiltrados();
   const filtrados = ['indicadores', 'check-ins'].includes(pagina) ?
@@ -305,7 +371,8 @@ function painelRH(pagina) {
         ['Estresse alto', resumo.respostas.length ? resumo.estresse + '%' : '—', 'Percentual de respostas fictícias', 'chart'],
         ['Participação', filtrados.length ? resumo.taxa + '%' : '—', 'Pessoas com pelo menos um check-in', 'people']]) +
       `<div class="grade duas">${card('Evolução do bem-estar', linha(mesesVisiveis.map(m => MESES[m]), filtrados.length ? mesesVisiveis.map(m => medir(filtrados, [m]).bem) : []))}
-      ${card('Comparativo entre departamentos', barras(porSetor(filtrados, mesesVisiveis, 'bem'), true) + '<p class="nota">O traço marca o mês anterior à seleção, quando disponível.</p>')}</div>`;
+      ${card('Comparativo entre departamentos', barras(porSetor(filtrados, mesesVisiveis, 'bem'), true) + '<p class="nota">O traço marca o mês anterior à seleção, quando disponível.</p>')}</div>` +
+      secoesDeRisco(riscosPorEquipe(filtrados, mesesVisiveis));
   }
   if (pagina === 'check-ins') {
     const setores = porSetor(filtrados, mesesVisiveis).sort((a, b) => a[1] - b[1]).slice(0, 3);
@@ -344,7 +411,26 @@ function conteudos(papel, pagina) {
   }).join('');
   return intro('Conteúdos', papel === 'rh' ? 'Acesse materiais para promover o bem-estar na sua equipe.' : 'Materiais para cuidar da sua saúde mental no trabalho.') +
     (papel === 'rh' ? `<nav class="tabs" aria-label="Tipos de conteúdo"><a href="${href(papel, 'conteudos')}" ${tipo === 'rh' ? 'aria-current="page"' : ''}>Gestão de pessoas</a><a href="${href(papel, 'cuidando-de-quem-cuida')}" ${tipo === 'cuidado' ? 'aria-current="page"' : ''}>Cuidando de quem cuida</a></nav>` : '') +
-    (html || empty());
+    comPanfleto(papel, html || empty());
+}
+
+function panoramaBemEstar(registros) {
+  if (!registros.length) return card('Panorama do bem-estar', empty('Nenhum check-in na seleção. Registre um check-in para ver seu panorama.'));
+  const ultimo = registros[0];
+  const humoresPositivos = registros.filter(r => r.humor >= 4).length;
+  const cargasPesadas = registros.filter(r => r.carga === 2).length;
+  return card('Panorama do bem-estar', `<p class="nota">${diaLocal(registros.at(-1).data)} a ${diaLocal(ultimo.data)} · ${registros.length} check-in(s) na seleção</p>
+    <dl class="panorama-lista">
+      <div><dt>Humor no último check-in</dt><dd>${HUMORES[ultimo.humor - 1]}</dd></div>
+      <div><dt>Última carga informada</dt><dd>${CARGAS[ultimo.carga]}</dd></div>
+      <div><dt>Humor bem ou muito bem</dt><dd>${humoresPositivos} de ${registros.length}</dd></div>
+      <div><dt>Carga pesada registrada</dt><dd>${cargasPesadas} de ${registros.length}</dd></div>
+    </dl>`);
+}
+
+function dicasBemEstar() {
+  return card('Dicas para o bem-estar', `<ul class="lista dicas-lista">${DICAS_BEM_ESTAR.map(([titulo, dica]) =>
+    `<li><div><strong>${titulo}</strong><p>${dica}</p></div></li>`).join('')}</ul>`);
 }
 
 function historico(registros) {
@@ -391,18 +477,19 @@ function painelColaborador(pagina) {
         ['Check-ins no histórico', registros.length, 'Na seleção atual', 'check'], ['Energia média', registros.length ? media(registros.map(r=>r.energia)).toFixed(1).replace('.', ',') + ' / 5' : '—', 'Na seleção atual', 'chart']]) +
       `<div class="grade duas">${card('Sua evolução', linha(evolucao.map(r => dataLocal(r.data)), evolucao.map(r => (r.humor-1)*25)))}
       ${card('Como você estava se sentindo?', historico(registros))}</div>` +
+      `<div class="grade duas">${panoramaBemEstar(registros)}${dicasBemEstar()}</div>` +
       card('Precisa de apoio?', `<p>Conheça os canais de apoio disponíveis na plataforma.</p><a class="btn secundario" href="${href('colaborador', 'apoio')}">Acessar apoio</a>`);
   }
   const canais = [
     ['Canal com o RH', 'Simule uma solicitação com cenários fictícios.', 'help', 'relato', '<div class="acoes"><button class="btn" data-acao="pedido">Abrir canal com o RH</button><button class="btn secundario" data-acao="pedido" data-anonimo="true">Enviar de forma anônima</button></div>'],
-    ['Converse com o Billy', 'Escolha um cenário fictício para conhecer os caminhos de apoio.', 'heart', 'chat ia mascote', '<button class="btn" data-acao="billy">Abrir conversa simulada</button>'],
+    ['Converse com o Billy', 'Escolha um cenário fictício para conhecer os caminhos de apoio.', 'billy', 'chat ia mascote', '<button class="btn" data-acao="billy">Abrir conversa simulada</button>'],
     ['CVV e CAPS', 'Canais externos de apoio.', 'heart', 'cvv caps 188', `<div class="acoes"><a class="btn secundario" href="${CVV}" target="_blank" rel="noopener noreferrer">Acessar CVV</a><a class="btn secundario" href="${CAPS}" target="_blank" rel="noopener noreferrer">Conhecer os CAPS</a></div>`],
     ['Contato do RH', 'Canal fictício da empresa Aurora Serviços.', 'people', 'e-mail contato', '<button class="btn secundario" data-acao="pedido">Simular e-mail</button>'],
   ];
   const visiveis = canais.filter(([titulo, texto, , chaves]) => busca(titulo, texto, chaves));
   return intro('Apoio', 'Escolha o caminho de apoio que faz sentido para a demonstração.') +
     '<aside class="alerta">Em emergência médica, ligue para o <a href="tel:192">SAMU 192</a>. Os canais internos abaixo são simulados.</aside>' +
-    (visiveis.length ? `<div class="grade duas">${visiveis.map(([titulo, texto, icone, , acoes]) => card(ic(icone) + titulo, `<p>${texto}</p>${acoes}`, 'canal')).join('')}</div>` : empty());
+    (visiveis.length ? `<div class="grade duas">${visiveis.map(([titulo, texto, icone, , acoes]) => card((icone === 'billy' ? imagem('icone-converse-billy.png', '', 'class="icone-converse-billy" width="664" height="654"') : ic(icone)) + titulo, `<p>${texto}</p>${acoes}`, 'canal')).join('')}</div>` : empty());
 }
 
 function renderPagina() {
@@ -503,6 +590,7 @@ document.addEventListener('click', event => {
   if (acao === 'fechar') dialogo.close();
   if (acao === 'menu') {
     const aberto = app.querySelector('.sidebar').classList.toggle('aberto');
+    if (aberto) window.scrollTo(0, 0);
     alvo.setAttribute('aria-expanded', aberto);
     alvo.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
   }
